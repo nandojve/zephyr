@@ -17,6 +17,9 @@ config HWINFO_SAM0
 config SYS_CLOCK_HW_CYCLES_PER_SEC
 	default $(dt_node_int_prop_int,/cpus/cpu@0,clock-frequency)
 
+config SYS_CLOCK_TICKS_PER_SEC
+	default 1024 if SAM0_RTC_TIMER
+
 if USB_DEVICE_DRIVER
 
 config HEAP_MEM_POOL_ADD_SIZE_SOC

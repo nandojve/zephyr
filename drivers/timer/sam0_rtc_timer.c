@@ -162,6 +162,14 @@ static void rtc_isr(const void *arg)
 	/* Read and clear the interrupt flag register. */
 	RTC0->INTFLAG.reg = RTC0->INTFLAG.reg;
 
+#ifndef RTC_READREQ_RREQ
+	/* The ISR runs up to 3 cycles before a COUNTSYNC read reaches the
+	 * matched COMP0; announcing on that read loses the tick just started.
+	 */
+	while ((RTC0->COMP[0].reg - rtc_count() - 1U) < TIMER_CORE_ALARM_LEAD_CYCLES) {
+	}
+#endif
+
 	timer_core_announce();
 }
 

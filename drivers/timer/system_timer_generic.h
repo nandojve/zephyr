@@ -446,10 +446,11 @@ static inline bool timer_core_target_passed(uint64_t target, uint64_t now)
  * Such hardware fires only while the counter equals the comparator, so a value
  * written after the counter has gone past it is missed until the counter comes
  * all the way round. Write it, then read the counter back: if the target is no
- * longer far enough ahead, push it out by TIMER_CORE_ALARM_LEAD_CYCLES and try
- * again, doubling the push so a counter that keeps overtaking us still
- * terminates. The bump costs accuracy only in the case where the deadline was
- * already unmeetable.
+ * longer far enough ahead, move it to the first tick boundary past the counter
+ * and try again, doubling a slack so a counter that keeps overtaking us still
+ * terminates. The retry stays on the tick grid: a compare off the grid fires
+ * mid-tick, which leaves the next tick-aligned target too close to catch on
+ * hardware whose write and read-back cost several counter cycles.
  *
  * This is what lets an exact-match driver drop the minimum-delay floor it would
  * otherwise need: the floor exists to keep the requested deadline far enough
@@ -461,16 +462,19 @@ static inline void timer_core_set_compare(uint64_t target)
 	timer_driver_set_compare(target);
 
 	timer_core_cycles_t now = timer_driver_cycle_get();
+	timer_core_cycles_t slack = 0;
 
-	if (unlikely(timer_core_target_passed(target, now))) {
-		uint32_t bump = TIMER_CORE_ALARM_LEAD_CYCLES;
+	while (unlikely(timer_core_target_passed(target, now))) {
+		timer_core_cycles_t late =
+			((timer_core_cycles_t)now + TIMER_CORE_ALARM_LEAD_CYCLES + slack -
+			 (timer_core_cycles_t)target) &
+			(timer_core_cycles_t)TIMER_CORE_COUNTER_MASK;
 
-		do {
-			target = now + bump;
-			bump *= 2;
-			timer_driver_set_compare(target);
-			now = timer_driver_cycle_get();
-		} while (timer_core_target_passed(target, now));
+		target += ((uint64_t)(late / TIMER_CORE_CYC_PER_TICK) + 1U) *
+			  TIMER_CORE_CYC_PER_TICK;
+		slack = (slack * 2U) + TIMER_CORE_CYC_PER_TICK;
+		timer_driver_set_compare(target);
+		now = timer_driver_cycle_get();
 	}
 }
 #endif

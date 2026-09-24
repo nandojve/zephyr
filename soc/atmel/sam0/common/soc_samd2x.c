@@ -232,7 +232,7 @@ static inline void gclk_adc_configure(void)
 }
 #endif
 
-#if !CONFIG_RTC_ATMEL_SAM0 || CONFIG_SOC_ATMEL_SAMD_DEFAULT_AS_MAIN
+#if !(CONFIG_RTC_ATMEL_SAM0 || CONFIG_SAM0_RTC_TIMER) || CONFIG_SOC_ATMEL_SAMD_DEFAULT_AS_MAIN
 #define gclk_rtc_configure()
 #else
 static inline void gclk_rtc_configure(void)

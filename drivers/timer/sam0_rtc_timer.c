@@ -116,6 +116,14 @@ static void rtc_reset(void)
 #define TIMER_CORE_CYCLES_PER_SEC RTC_CLOCK_HW_CYCLES_PER_SEC
 #define TIMER_CORE_HAVE_CYCLE_GET_32
 
+#ifndef RTC_READREQ_RREQ
+/* A COUNTSYNC read returns COUNT from the last synchronization, 3 RTC
+ * cycles behind the counter on SAM E54: a compare needs 4 cycles of lead
+ * for the read-back to prove it ahead.
+ */
+#define TIMER_CORE_ALARM_LEAD_CYCLES 4
+#endif
+
 static inline uint32_t timer_driver_cycle_get(void)
 {
 	return rtc_count();

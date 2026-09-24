@@ -141,9 +141,9 @@ void soc_reset_hook(void)
 {
 	uint8_t dfll_div;
 
-	if (CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC < SAM0_DFLL_FREQ_HZ) {
+	if (SOC_ATMEL_SAM0_HCLK_FREQ_HZ < SAM0_DFLL_FREQ_HZ) {
 		dfll_div = 3;
-	} else if (CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC < SAM0_DPLL_FREQ_MIN_HZ) {
+	} else if (SOC_ATMEL_SAM0_HCLK_FREQ_HZ < SAM0_DPLL_FREQ_MIN_HZ) {
 		dfll_div = 2;
 	} else {
 		dfll_div = 1;
@@ -162,7 +162,7 @@ void soc_reset_hook(void)
 	xosc32k_init();
 	osc32k_init();
 	dfll_init();
-	dpll_init(0, dfll_div * CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC);
+	dpll_init(0, dfll_div * SOC_ATMEL_SAM0_HCLK_FREQ_HZ);
 
 	/* use DPLL for main clock */
 	gclk_connect(0, GCLK_SOURCE_DPLL0, dfll_div);
